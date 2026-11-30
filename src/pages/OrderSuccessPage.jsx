@@ -1,14 +1,17 @@
 import React, { useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useLocation, Link } from 'react-router-dom';
 import { CheckCircle, Package, ArrowRight, Home } from 'lucide-react';
 import analytics from '../services/analyticsService';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { orderStatusMeta } from '../utils/orderStatus';
 
 export function OrderSuccessPage() {
   const { orderId } = useParams();
+  const { state } = useLocation();
   const { user } = useAuth();
   const { cartId } = useCart();
+  const statusMeta = orderStatusMeta(state?.status);
 
   useEffect(() => {
     analytics.trackPurchaseCompleted({
@@ -44,7 +47,9 @@ export function OrderSuccessPage() {
 
         <div className="flex items-center justify-between border-b border-base-200 pb-3">
           <span className="text-xs text-base-content/60">Estado</span>
-          <span className="badge badge-success badge-sm text-white font-semibold">Confirmado</span>
+          <span className={`badge ${statusMeta.badgeClass} badge-sm text-white font-semibold`}>
+            {statusMeta.label}
+          </span>
         </div>
 
         <div className="p-3 bg-base-200/50 rounded-xl flex items-center gap-3 text-xs text-left text-base-content/80">

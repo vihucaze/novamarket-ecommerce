@@ -74,7 +74,9 @@ export function CheckoutPage() {
       const createdOrder = await orderService.createOrder(orderPayload);
 
       clearCart();
-      navigate(`/order-success/${createdOrder._id}`);
+      navigate(`/order-success/${createdOrder._id}`, {
+        state: { status: createdOrder.status },
+      });
     } catch (err) {
       console.error('Error procesando compra:', err);
       setError('Ocurrió un error al procesar el pedido. Por favor intentá nuevamente.');
