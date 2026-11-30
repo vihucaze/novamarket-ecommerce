@@ -4,19 +4,18 @@ import productService from '../services/productService';
 import orderService from '../services/orderService';
 import { formatCurrency } from '../utils/formatters';
 
-const CATEGORIES = ['periféricos', 'accesorios', 'gadgets'];
-
 export function AdminPage() {
   const [activeTab, setActiveTab] = useState('products');
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
-    category: 'periféricos',
+    category: '',
     price: '',
     stock: '',
     imageUrl: '',
@@ -25,18 +24,23 @@ export function AdminPage() {
 
   const loadData = async () => {
     setLoading(true);
-    try {
-      const [prodsData, ordersData] = await Promise.all([
-        productService.getProducts(),
-        orderService.getAllOrders(),
-      ]);
-      setProducts(prodsData);
-      setOrders(ordersData);
-    } catch (err) {
-      console.error('Error cargando datos de admin:', err);
-    } finally {
-      setLoading(false);
-    }
+
+    const [prodsResult, ordersResult, categoriesResult] = await Promise.allSettled([
+      productService.getProducts(),
+      orderService.getAllOrders(),
+      productService.getCategories(),
+    ]);
+
+    if (prodsResult.status === 'fulfilled') setProducts(prodsResult.value);
+    else console.error('Error cargando productos:', prodsResult.reason);
+
+    if (ordersResult.status === 'fulfilled') setOrders(ordersResult.value);
+    else console.error('Error cargando pedidos:', ordersResult.reason);
+
+    if (categoriesResult.status === 'fulfilled') setCategories(categoriesResult.value);
+    else console.error('Error cargando categorías:', categoriesResult.reason);
+
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -47,7 +51,7 @@ export function AdminPage() {
     setEditingProduct(null);
     setFormData({
       name: '',
-      category: 'periféricos',
+      category: categories[0] || '',
       price: '',
       stock: '',
       imageUrl: '',
@@ -112,6 +116,11 @@ export function AdminPage() {
       alert('Error actualizando orden: ' + err.message);
     }
   };
+
+  const categoryOptions =
+    !formData.category || categories.includes(formData.category)
+      ? categories
+      : [formData.category, ...categories];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -344,8 +353,12 @@ export function AdminPage() {
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     className="select select-bordered select-sm w-full capitalize"
+                    required
                   >
-                    {CATEGORIES.map((cat) => (
+                    {categoryOptions.length === 0 && (
+                      <option value="">No hay categorías disponibles</option>
+                    )}
+                    {categoryOptions.map((cat) => (
                       <option key={cat} value={cat}>
                         {cat}
                       </option>
