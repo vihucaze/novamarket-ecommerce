@@ -279,7 +279,9 @@ export function AdminPage() {
                           {o.shippingAddress?.fullName || 'Cliente General'}
                         </div>
                         <div className="text-[10px] text-base-content/60">
-                          {o.shippingAddress?.city || 'Ciudad'}, {o.shippingAddress?.phone}
+                          {[o.shippingAddress?.city, o.shippingAddress?.street]
+                            .filter(Boolean)
+                            .join(', ') || 'Sin dirección'}
                         </div>
                       </td>
                       <td className="font-black text-primary">{formatCurrency(o.totalAmount)}</td>

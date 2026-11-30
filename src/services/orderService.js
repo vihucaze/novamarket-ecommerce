@@ -1,17 +1,5 @@
 import api from './api';
-
-function normalizeOrder(raw) {
-  if (!raw) return raw;
-
-  return {
-    ...raw,
-    _id: raw._id ?? raw.id,
-    id: raw.id ?? raw._id,
-    totalAmount: Number(raw.totalAmount ?? raw.total ?? 0),
-    status: raw.status || 'pending',
-    createdAt: raw.createdAt || raw.created_at,
-  };
-}
+import { normalizeOrder } from './orderNormalizer';
 
 function extractList(data) {
   if (Array.isArray(data)) return data;
