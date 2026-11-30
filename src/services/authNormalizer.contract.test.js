@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   extractAuthPayload,
+  extractProfileUser,
   getApiErrorMessage,
   validatePassword,
   isTokenExpired,
+  isAdminRole,
 } from './authNormalizer.js';
 
 // Backend policy, copied verbatim from origin/QA src/services/create.user.service.js
@@ -38,6 +40,48 @@ test('S3 maps the real register response', () => {
   assert.equal(user.id, 7);
   assert.equal(user.email, 'sofia@example.com');
   assert.equal(user.roleId, 1);
+});
+
+// S9: real 200 login shape has no user; the profile comes from GET /auth/me
+test('S9 maps the real /auth/me response', () => {
+  const data = {
+    status_code: 200,
+    status_description: 'se obtuvieron los datos del usuario correctamente',
+    user: {
+      id: 7,
+      name: 'sofia',
+      lastName: 'gomez',
+      email: 'sofia@example.com',
+      role: 'Admin',
+    },
+  };
+
+  const user = extractProfileUser(data);
+
+  assert.equal(user.id, 7);
+  assert.equal(user.email, 'sofia@example.com');
+  assert.equal(user.role, 'Admin');
+});
+
+test('S9 rejects an empty user object', () => {
+  assert.throws(
+    () => extractProfileUser({ status_code: 200, user: {} }),
+    /no devolvió los datos del usuario/
+  );
+});
+
+test('S9 accepts a bare profile payload', () => {
+  const user = extractProfileUser({ id: 3, email: 'e@example.com', role: 'Usuario' });
+
+  assert.equal(user.id, 3);
+  assert.equal(user.role, 'Usuario');
+});
+
+test('S9 rejects a profile without user data', () => {
+  assert.throws(
+    () => extractProfileUser({ status_code: 200 }),
+    /no devolvió los datos del usuario/
+  );
 });
 
 // S8: backend text shown as-is
@@ -107,4 +151,25 @@ test('S6 drops only expired JWTs', () => {
   assert.equal(isTokenExpired(makeJwt({ sub: '1', exp: 1_700_000_000 }), 1_800_000_000_000), true);
   assert.equal(isTokenExpired(makeJwt({ sub: '1', exp: 4_000_000_000 }), 1_800_000_000_000), false);
   assert.equal(isTokenExpired('not-a-jwt', 1_800_000_000_000), false);
+});
+
+// Verified against the live endpoint: GET /auth/me
+// {"status_code":201,"status_description":"se obtuvieron los datos del usuario correctamente",
+//  "user":{"id":3,"name":"Admin","lastName":"Admin","email":"admin@example.com","role":"Admin"}}
+test('S10 admin detection matches the real /auth/me role description', () => {
+  assert.equal(isAdminRole('Admin'), true);
+  assert.equal(isAdminRole('admin'), true);
+  assert.equal(isAdminRole('  Admin  '), true);
+});
+
+test('S10 a regular user is not an admin', () => {
+  assert.equal(isAdminRole('Usuario'), false);
+  assert.equal(isAdminRole('user'), false);
+});
+
+test('S10 missing or non-string roles are not admins', () => {
+  assert.equal(isAdminRole(undefined), false);
+  assert.equal(isAdminRole(null), false);
+  assert.equal(isAdminRole(''), false);
+  assert.equal(isAdminRole(2), false);
 });

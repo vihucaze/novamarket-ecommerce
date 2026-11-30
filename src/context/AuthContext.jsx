@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import authService from '../services/authService';
 import analytics from '../services/analyticsService';
-import { isTokenExpired } from '../services/authNormalizer';
+import { isTokenExpired, isAdminRole } from '../services/authNormalizer';
 import { UNAUTHORIZED_EVENT } from '../services/api';
 
 const AuthContext = createContext(null);
@@ -21,16 +21,47 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('novamarket_user');
   };
 
-  // The API exposes no profile endpoint (`GET /auth/me` does not exist), so the
-  // session is restored from storage and only discarded when the JWT expired.
+  // The profile endpoint (`GET /auth/me`) is the source of truth for the
+  // session: it also carries the role description the JWT does not expose.
+  // A network failure keeps the cached session; only an expired token or a
+  // 401 discards it.
   useEffect(() => {
-    const storedToken = localStorage.getItem('novamarket_token');
+    let cancelled = false;
 
-    if (storedToken && isTokenExpired(storedToken)) {
-      clearSession();
-    }
+    const restoreSession = async () => {
+      const storedToken = localStorage.getItem('novamarket_token');
 
-    setLoading(false);
+      if (!storedToken) {
+        setLoading(false);
+        return;
+      }
+
+      if (isTokenExpired(storedToken)) {
+        clearSession();
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const profile = await authService.getProfile(storedToken);
+        if (cancelled) return;
+        setUser(profile);
+        localStorage.setItem('novamarket_user', JSON.stringify(profile));
+      } catch (error) {
+        if (cancelled) return;
+        if (error?.response?.status === 401) {
+          clearSession();
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    restoreSession();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -63,7 +94,7 @@ export function AuthProvider({ children }) {
   const logout = () => clearSession();
 
   const isAuthenticated = !!user && !!token;
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = isAdminRole(user?.role);
 
   return (
     <AuthContext.Provider

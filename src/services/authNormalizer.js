@@ -4,6 +4,21 @@
  */
 
 const GENERIC_ERROR = 'No se pudo completar la operación.';
+const MISSING_PROFILE_USER = 'El servidor no devolvió los datos del usuario.';
+
+// `GET /auth/me` returns the role description stored in the database, not a
+// slug. The backend's own role middleware compares it case-insensitively
+// (`role.middleware.js`: role_id 2 -> 'Admin'), so the frontend must match
+// that behaviour instead of comparing against a lowercase literal.
+const ADMIN_ROLE_DESCRIPTIONS = new Set(['admin']);
+
+export function isAdminRole(role) {
+  if (typeof role !== 'string' || !role.trim()) {
+    return false;
+  }
+
+  return ADMIN_ROLE_DESCRIPTIONS.has(role.trim().toLowerCase());
+}
 
 export function normalizeUser(rawUser) {
   if (!rawUser || typeof rawUser !== 'object') {
@@ -39,6 +54,25 @@ export function extractAuthPayload(data) {
   }
 
   return { token, user: normalizeUser(data.user) };
+}
+
+/**
+ * `GET /auth/me` answers `{ status_code, status_description, user }`, where
+ * `user` carries the role description (not `roleId`). Login returns only the
+ * token, so the profile must be read from that endpoint.
+ */
+export function extractProfileUser(data) {
+  if (!data || typeof data !== 'object') {
+    throw new Error('Respuesta inválida del servidor.');
+  }
+
+  const user = normalizeUser(data.user ?? data);
+
+  if (!user || (user.id === null && !user.email)) {
+    throw new Error(MISSING_PROFILE_USER);
+  }
+
+  return user;
 }
 
 function readMessage(value) {
