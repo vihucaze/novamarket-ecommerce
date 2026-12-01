@@ -89,9 +89,6 @@ export function Footer() {
             </h5>
             <ul className="space-y-2 text-xs text-base-content/70">
               <li>
-                <span className="badge badge-outline badge-sm text-[10px] mb-1">Talently Lab Simulación</span>
-              </li>
-              <li>
                 <Link to="/login" className="hover:text-primary transition-colors">
                   Acceso Cliente / Admin
                 </Link>
@@ -101,9 +98,6 @@ export function Footer() {
                   Mi Carrito
                 </Link>
               </li>
-              <li>
-                <span className="text-base-content/50">Simulación MVP NovaMarket</span>
-              </li>
             </ul>
           </div>
 
@@ -112,7 +106,7 @@ export function Footer() {
               Contacto
             </h5>
             <p className="text-xs text-base-content/70 mb-3">
-              ¿Tenés dudas técnicas o sobre tu pedido ficticio?
+              ¿Tenés dudas técnicas o sobre tu pedido?
             </p>
             <div className="flex items-center gap-2 text-xs text-primary font-medium">
               <Mail className="w-4 h-4" /> contacto@novamarket.com
