@@ -5,6 +5,7 @@ import orderService from '../services/orderService';
 import { formatCurrency } from '../utils/formatters';
 import { ORDER_STATUSES, orderStatusMeta } from '../utils/orderStatus';
 import { stockStatusMeta } from '../utils/stockStatus';
+import Pagination from '../components/ui/Pagination';
 
 function StockBadge({ stock, status }) {
   const meta = stockStatusMeta(status, stock);
@@ -16,12 +17,21 @@ function StockBadge({ stock, status }) {
   );
 }
 
+const PAGE_SIZE = 20;
+
 export function AdminPage() {
   const [activeTab, setActiveTab] = useState('products');
   const [products, setProducts] = useState([]);
+  const [productPage, setProductPage] = useState(1);
+  const [productTotal, setProductTotal] = useState(0);
+  const [productTotalPages, setProductTotalPages] = useState(1);
   const [orders, setOrders] = useState([]);
+  const [orderPage, setOrderPage] = useState(1);
+  const [orderTotal, setOrderTotal] = useState(0);
+  const [orderTotalPages, setOrderTotalPages] = useState(1);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
@@ -34,24 +44,37 @@ export function AdminPage() {
     description: '',
   });
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (nextProductPage = productPage, nextOrderPage = orderPage) => {
+    setBusy(true);
 
     const [prodsResult, ordersResult, categoriesResult] = await Promise.allSettled([
-      productService.getProducts(),
-      orderService.getAllOrders(),
+      productService.listProducts({ page: nextProductPage, limit: PAGE_SIZE }),
+      orderService.listOrders({ page: nextOrderPage, limit: PAGE_SIZE }),
       productService.getCategories(),
     ]);
 
-    if (prodsResult.status === 'fulfilled') setProducts(prodsResult.value);
-    else console.error('Error cargando productos:', prodsResult.reason);
+    if (prodsResult.status === 'fulfilled') {
+      setProducts(prodsResult.value.products);
+      setProductPage(prodsResult.value.page);
+      setProductTotal(prodsResult.value.total);
+      setProductTotalPages(prodsResult.value.totalPages);
+    } else {
+      console.error('Error cargando productos:', prodsResult.reason);
+    }
 
-    if (ordersResult.status === 'fulfilled') setOrders(ordersResult.value);
-    else console.error('Error cargando pedidos:', ordersResult.reason);
+    if (ordersResult.status === 'fulfilled') {
+      setOrders(ordersResult.value.orders);
+      setOrderPage(ordersResult.value.page);
+      setOrderTotal(ordersResult.value.total);
+      setOrderTotalPages(ordersResult.value.totalPages);
+    } else {
+      console.error('Error cargando pedidos:', ordersResult.reason);
+    }
 
     if (categoriesResult.status === 'fulfilled') setCategories(categoriesResult.value);
     else console.error('Error cargando categorías:', categoriesResult.reason);
 
+    setBusy(false);
     setLoading(false);
   };
 
@@ -103,7 +126,8 @@ export function AdminPage() {
         await productService.createProduct(payload);
       }
       setIsModalOpen(false);
-      loadData();
+      // A brand-new product is the newest one, so it belongs on the first page.
+      loadData(editingProduct ? productPage : 1, orderPage);
     } catch (err) {
       alert('Error guardando producto: ' + err.message);
     }
@@ -113,7 +137,8 @@ export function AdminPage() {
     if (window.confirm(`¿Estás seguro de desactivar (Soft Delete) el producto "${name}"?`)) {
       try {
         await productService.deleteProduct(id);
-        loadData();
+        // Removing the last row of a page would leave it empty.
+        loadData(products.length === 1 && productPage > 1 ? productPage - 1 : productPage, orderPage);
       } catch (err) {
         alert('Error eliminando producto: ' + err.message);
       }
@@ -123,7 +148,7 @@ export function AdminPage() {
   const handleOrderStatusChange = async (orderId, newStatus) => {
     try {
       await orderService.updateOrderStatus(orderId, newStatus);
-      loadData();
+      loadData(productPage, orderPage);
     } catch (err) {
       alert('Error actualizando orden: ' + err.message);
     }
@@ -166,7 +191,7 @@ export function AdminPage() {
             activeTab === 'products' ? 'tab-active bg-primary text-white' : ''
           }`}
         >
-          <Package className="w-4 h-4" /> Productos ({products.length})
+          <Package className="w-4 h-4" /> Productos ({productTotal})
         </button>
         <button
           onClick={() => setActiveTab('orders')}
@@ -174,7 +199,7 @@ export function AdminPage() {
             activeTab === 'orders' ? 'tab-active bg-primary text-white' : ''
           }`}
         >
-          <ShoppingBag className="w-4 h-4" /> Pedidos ({orders.length})
+          <ShoppingBag className="w-4 h-4" /> Pedidos ({orderTotal})
         </button>
       </div>
 
@@ -260,6 +285,14 @@ export function AdminPage() {
               </tbody>
             </table>
           </div>
+          <Pagination
+            page={productPage}
+            totalPages={productTotalPages}
+            total={productTotal}
+            limit={PAGE_SIZE}
+            onChange={(next) => loadData(next, orderPage)}
+            disabled={busy}
+          />
         </div>
       ) : (
         <div className="card bg-base-100 border border-base-200 rounded-2xl shadow-sm overflow-hidden">
@@ -326,6 +359,14 @@ export function AdminPage() {
               </tbody>
             </table>
           </div>
+          <Pagination
+            page={orderPage}
+            totalPages={orderTotalPages}
+            total={orderTotal}
+            limit={PAGE_SIZE}
+            onChange={(next) => loadData(productPage, next)}
+            disabled={busy}
+          />
         </div>
       )}
 

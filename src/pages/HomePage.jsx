@@ -11,8 +11,8 @@ export function HomePage() {
   useEffect(() => {
     async function loadProducts() {
       try {
-        const data = await productService.getProducts();
-        setFeaturedProducts(data.slice(0, 4));
+        const { products } = await productService.listProducts({ limit: 4 });
+        setFeaturedProducts(products);
       } catch (err) {
         console.error('Error cargando productos destacados', err);
       } finally {

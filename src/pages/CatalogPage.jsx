@@ -1,9 +1,12 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, Filter, PackageOpen, RotateCcw } from 'lucide-react';
 import productService from '../services/productService';
 import ProductCard from '../components/catalog/ProductCard';
+import Pagination from '../components/ui/Pagination';
 import { resolveCategoryId } from '../utils/categoryRouting';
+
+const PAGE_SIZE = 12;
 
 const CATEGORIES = [
   { id: 'todos', label: 'Todos los Productos' },
@@ -18,32 +21,60 @@ export function CatalogPage() {
   const catParam = resolveCategoryId(searchParams.get('cat') || 'todos', categoryIds);
 
   const [products, setProducts] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState(catParam);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     const current = resolveCategoryId(searchParams.get('cat') || 'todos', categoryIds);
     setSelectedCategory(current);
   }, [searchParams]);
 
+  // The search runs on the server, so it is debounced to avoid a request per key.
   useEffect(() => {
+    const timer = setTimeout(() => setSearchTerm(searchQuery.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    let cancelled = false;
+
     async function fetchProducts() {
       setLoading(true);
       try {
-        const data = await productService.getProducts(selectedCategory === 'todos' ? null : selectedCategory);
-        setProducts(data);
+        const result = await productService.listProducts({
+          category: selectedCategory === 'todos' ? null : selectedCategory,
+          search: searchTerm,
+          page,
+          limit: PAGE_SIZE,
+        });
+
+        if (cancelled) return;
+
+        setProducts(result.products);
+        setTotal(result.total);
+        setTotalPages(result.totalPages);
       } catch (err) {
         console.error('Error al cargar productos:', err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
+
     fetchProducts();
-  }, [selectedCategory]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCategory, searchTerm, page]);
 
   const handleCategoryChange = (catId) => {
     setSelectedCategory(catId);
+    setPage(1);
     if (catId === 'todos') {
       searchParams.delete('cat');
       setSearchParams(searchParams);
@@ -52,16 +83,10 @@ export function CatalogPage() {
     }
   };
 
-  const filteredProducts = useMemo(() => {
-    if (!searchQuery.trim()) return products;
-    const term = searchQuery.toLowerCase();
-    return products.filter(
-      (p) =>
-        p.name.toLowerCase().includes(term) ||
-        p.description?.toLowerCase().includes(term) ||
-        p.category?.toLowerCase().includes(term)
-    );
-  }, [products, searchQuery]);
+  const handleSearchChange = (value) => {
+    setSearchQuery(value);
+    setPage(1);
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -78,13 +103,13 @@ export function CatalogPage() {
             type="text"
             placeholder="Buscar por nombre..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
             className="input input-bordered input-sm sm:input-md w-full pl-10 pr-4"
           />
           <Search className="w-4 h-4 text-base-content/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
           {searchQuery && (
             <button
-              onClick={() => setSearchQuery('')}
+              onClick={() => handleSearchChange('')}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-base-content/50 hover:text-base-content"
             >
               Limpiar
@@ -124,9 +149,9 @@ export function CatalogPage() {
             </div>
           ))}
         </div>
-      ) : filteredProducts.length > 0 ? (
+      ) : products.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredProducts.map((product) => (
+          {products.map((product) => (
             <ProductCard key={product._id} product={product} />
           ))}
         </div>
@@ -145,7 +170,7 @@ export function CatalogPage() {
             <button
               onClick={() => {
                 handleCategoryChange('todos');
-                setSearchQuery('');
+                handleSearchChange('');
               }}
               className="btn btn-primary btn-sm gap-2"
             >
@@ -154,6 +179,15 @@ export function CatalogPage() {
           </div>
         </div>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={PAGE_SIZE}
+        onChange={setPage}
+        disabled={loading}
+      />
     </div>
   );
 }
