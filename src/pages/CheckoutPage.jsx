@@ -204,21 +204,6 @@ export function CheckoutPage() {
               />
             </div>
 
-            <div className="pt-4 border-t border-base-200">
-              <label className="label py-1">
-                <span className="label-text text-xs font-bold">Modalidad de Pago (Simulación MVP)</span>
-              </label>
-              <div className="p-4 bg-base-200/50 rounded-xl border border-base-300 flex items-center gap-3">
-                <input type="radio" checked readOnly className="radio radio-primary radio-sm" />
-                <div>
-                  <span className="text-sm font-bold block">Pago Simulado / Contra Entrega</span>
-                  <span className="text-xs text-base-content/70">
-                    Por alcance del MVP (Semana 1-8), no se requiere tarjeta real. El pedido se confirmará inmediatamente.
-                  </span>
-                </div>
-              </div>
-            </div>
-
             <div className="pt-4">
               <button
                 type="submit"
