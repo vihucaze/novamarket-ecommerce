@@ -26,11 +26,17 @@ export function HomePage() {
 
   return (
     <div className="space-y-16 pb-16">
-      <section className="relative overflow-hidden bg-gradient-to-br from-neutral to-neutral-focus text-neutral-content py-16 sm:py-24">
-        <div className="absolute inset-0 bg-[radial-gradient(#2563eb_1px,transparent_1px)] [background-size:24px_24px] opacity-20 pointer-events-none" />
+      <section className="relative overflow-hidden text-neutral-content py-16 sm:py-24">
+        <img
+          src="/images/banner-big.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-neutral via-neutral/85 to-neutral/25" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="max-w-2xl space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 text-primary border border-primary/30 text-xs font-semibold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/15 text-accent border border-accent/40 text-xs font-semibold uppercase tracking-wider">
               <Sparkles className="w-3.5 h-3.5" /> Nueva Colección NovaMarket 2026
             </div>
             <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-tight text-white">
