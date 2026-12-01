@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Zap, Shield, Sparkles, Keyboard, Headphones, Cpu } from 'lucide-react';
 import productService from '../services/productService';
+import { isInStock } from '../services/productNormalizer';
 import ProductCard from '../components/catalog/ProductCard';
 
 export function HomePage() {
@@ -11,8 +12,9 @@ export function HomePage() {
   useEffect(() => {
     async function loadProducts() {
       try {
-        const { products } = await productService.listProducts({ limit: 4 });
-        setFeaturedProducts(products);
+        // Ask for a few extra so 4 in-stock products remain after filtering.
+        const { products } = await productService.listProducts({ limit: 12 });
+        setFeaturedProducts(products.filter(isInStock).slice(0, 4));
       } catch (err) {
         console.error('Error cargando productos destacados', err);
       } finally {

@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, Filter, PackageOpen, RotateCcw } from 'lucide-react';
 import productService from '../services/productService';
+import { isInStock } from '../services/productNormalizer';
 import ProductCard from '../components/catalog/ProductCard';
 import Pagination from '../components/ui/Pagination';
 import { resolveCategoryId } from '../utils/categoryRouting';
 
 const PAGE_SIZE = 12;
+const MAX_FETCH = 100;
 
 const CATEGORIES = [
   { id: 'todos', label: 'Todos los Productos' },
@@ -21,8 +23,6 @@ export function CatalogPage() {
   const catParam = resolveCategoryId(searchParams.get('cat') || 'todos', categoryIds);
 
   const [products, setProducts] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState(catParam);
@@ -49,15 +49,13 @@ export function CatalogPage() {
         const result = await productService.listProducts({
           category: selectedCategory === 'todos' ? null : selectedCategory,
           search: searchTerm,
-          page,
-          limit: PAGE_SIZE,
+          page: 1,
+          limit: MAX_FETCH,
         });
 
         if (cancelled) return;
 
         setProducts(result.products);
-        setTotal(result.total);
-        setTotalPages(result.totalPages);
       } catch (err) {
         console.error('Error al cargar productos:', err);
       } finally {
@@ -70,7 +68,7 @@ export function CatalogPage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedCategory, searchTerm, page]);
+  }, [selectedCategory, searchTerm]);
 
   const handleCategoryChange = (catId) => {
     setSelectedCategory(catId);
@@ -87,6 +85,20 @@ export function CatalogPage() {
     setSearchQuery(value);
     setPage(1);
   };
+
+  // The API has no stock filter, so out-of-stock products are removed here and
+  // the page maths run over the filtered list to keep the counter honest.
+  const availableProducts = useMemo(() => products.filter(isInStock), [products]);
+  const total = availableProducts.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const visibleProducts = useMemo(
+    () => availableProducts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [availableProducts, page]
+  );
+
+  useEffect(() => {
+    if (page > totalPages) setPage(1);
+  }, [page, totalPages]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -149,9 +161,9 @@ export function CatalogPage() {
             </div>
           ))}
         </div>
-      ) : products.length > 0 ? (
+      ) : visibleProducts.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {products.map((product) => (
+          {visibleProducts.map((product) => (
             <ProductCard key={product._id} product={product} />
           ))}
         </div>

@@ -50,6 +50,17 @@ export function extractCategories(data) {
     .filter(Boolean);
 }
 
+/**
+ * Out-of-stock products are hidden from the storefront. A product whose stock
+ * is missing stays visible: hiding it on unknown data would be worse than
+ * showing something that may already be sold out.
+ */
+export function isInStock(product) {
+  const stock = Number(product?.stock);
+
+  return !Number.isFinite(stock) || stock > 0;
+}
+
 export function toProductPayload(product) {
   return {
     name: product.name,

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   extractCategories,
+  isInStock,
   normalizeProduct,
   toProductPayload,
 } from './productNormalizer.js';
@@ -99,4 +100,13 @@ test('sends category_name, the only category field the backend accepts', () => {
   assert.equal(payload.category, undefined);
   assert.equal(payload.price, 100);
   assert.equal(payload.stock, 5);
+});
+
+test('isInStock hides only products known to have no stock', () => {
+  assert.equal(isInStock({ stock: 0 }), false);
+  assert.equal(isInStock({ stock: '0' }), false);
+  assert.equal(isInStock({ stock: 1 }), true);
+  assert.equal(isInStock({ stock: '12' }), true);
+  assert.equal(isInStock({}), true);
+  assert.equal(isInStock(null), true);
 });
