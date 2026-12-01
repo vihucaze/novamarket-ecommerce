@@ -3,6 +3,18 @@ import { Plus, Edit2, Trash2, Package, ShoppingBag, AlertTriangle, CheckCircle, 
 import productService from '../services/productService';
 import orderService from '../services/orderService';
 import { formatCurrency } from '../utils/formatters';
+import { ORDER_STATUSES, orderStatusMeta } from '../utils/orderStatus';
+import { stockStatusMeta } from '../utils/stockStatus';
+
+function StockBadge({ stock, status }) {
+  const meta = stockStatusMeta(status, stock);
+
+  return (
+    <span className={`badge ${meta.badgeClass} badge-sm text-white font-bold`}>
+      {stock} ({meta.label})
+    </span>
+  );
+}
 
 export function AdminPage() {
   const [activeTab, setActiveTab] = useState('products');
@@ -215,15 +227,7 @@ export function AdminPage() {
                       </td>
                       <td className="font-extrabold text-primary">{formatCurrency(p.price)}</td>
                       <td>
-                        {p.stock <= 0 ? (
-                          <span className="badge badge-error badge-sm text-white">0 (Agotado)</span>
-                        ) : p.stock <= 5 ? (
-                          <span className="badge badge-warning badge-sm text-white font-bold">
-                            {p.stock} (Bajo)
-                          </span>
-                        ) : (
-                          <span className="font-semibold">{p.stock}</span>
-                        )}
+                        <StockBadge stock={p.stock} status={p.stock_status} />
                       </td>
                       <td>
                         {p.active !== false ? (
@@ -297,14 +301,10 @@ export function AdminPage() {
                       <td>
                         <span
                           className={`badge badge-sm font-bold uppercase text-[10px] ${
-                            o.status === 'confirmed'
-                              ? 'badge-success text-white'
-                              : o.status === 'cancelled'
-                              ? 'badge-error text-white'
-                              : 'badge-warning text-white'
+                            orderStatusMeta(o.status).badgeClass
                           }`}
                         >
-                          {o.status}
+                          {orderStatusMeta(o.status).label}
                         </span>
                       </td>
                       <td className="text-right">
@@ -313,9 +313,11 @@ export function AdminPage() {
                           onChange={(e) => handleOrderStatusChange(o._id, e.target.value)}
                           className="select select-bordered select-xs"
                         >
-                          <option value="pending">Pendiente</option>
-                          <option value="confirmed">Confirmado</option>
-                          <option value="cancelled">Cancelado</option>
+                          {ORDER_STATUSES.map((status) => (
+                            <option key={status} value={status}>
+                              {orderStatusMeta(status).label}
+                            </option>
+                          ))}
                         </select>
                       </td>
                     </tr>

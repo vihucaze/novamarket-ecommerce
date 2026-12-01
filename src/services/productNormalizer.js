@@ -33,13 +33,21 @@ export function normalizeProduct(raw) {
   };
 }
 
-/** `GET /products/categories` answers `{ categories: ['Accesorios', ...] }`. */
+/**
+ * `GET /products/categories` answers exactly this envelope:
+ * `{ status_code, status_description, categories: ['Accesorios', ...] }`,
+ * where every category is a plain string taken from `products.category_name`.
+ * Anything else is not part of the contract and is ignored.
+ */
 export function extractCategories(data) {
-  const list = Array.isArray(data) ? data : data?.categories ?? data?.data ?? [];
+  const list = data?.categories;
 
   if (!Array.isArray(list)) return [];
 
-  return list.map((item) => readCategory(item).trim()).filter(Boolean);
+  return list
+    .filter((item) => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
 export function toProductPayload(product) {

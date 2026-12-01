@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orderStatusMeta } from './orderStatus.js';
+import { ORDER_STATUSES, orderStatusMeta } from './orderStatus.js';
+
+test('offers every status the backend enum accepts, in its order', () => {
+  assert.deepEqual(ORDER_STATUSES, [
+    'pending',
+    'confirmed',
+    'paid',
+    'shipped',
+    'delivered',
+    'cancelled',
+  ]);
+});
 
 test('maps pending to a warning badge labelled Pendiente', () => {
   assert.deepEqual(orderStatusMeta('pending'), {

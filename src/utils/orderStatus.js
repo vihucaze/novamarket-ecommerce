@@ -19,6 +19,16 @@ const STATUS_META = {
 const DEFAULT_STATUS = 'pending';
 const UNKNOWN_BADGE_CLASS = 'badge-neutral';
 
+/** Every status the backend enum accepts, in its declared order. */
+export const ORDER_STATUSES = [
+  'pending',
+  'confirmed',
+  'paid',
+  'shipped',
+  'delivered',
+  'cancelled',
+];
+
 function readStatus(status) {
   return typeof status === 'string' ? status.trim().toLowerCase() : '';
 }

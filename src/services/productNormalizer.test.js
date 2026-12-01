@@ -70,15 +70,19 @@ test('extracts the categories envelope the backend returns', () => {
   assert.deepEqual(extractCategories(data), ['Accesorios', 'Gadgets', 'Periféricos']);
 });
 
-test('extracts categories from a bare array and drops empty values', () => {
-  assert.deepEqual(extractCategories(['Accesorios', '', null, 'Gadgets']), [
-    'Accesorios',
-    'Gadgets',
-  ]);
-  assert.deepEqual(extractCategories({ categories: [{ id: 1, name: 'Accesorios' }] }), [
-    'Accesorios',
-  ]);
+test('reads only the string array the endpoint documents', () => {
+  assert.deepEqual(
+    extractCategories({
+      status_code: 200,
+      status_description: 'Categorías obtenidas correctamente.',
+      categories: ['Accesorios', ' Gadgets ', '', null, { name: 'Inventado' }],
+    }),
+    ['Accesorios', 'Gadgets']
+  );
+
+  assert.deepEqual(extractCategories({ categories: [] }), []);
   assert.deepEqual(extractCategories(null), []);
+  assert.deepEqual(extractCategories(['Accesorios']), []);
 });
 
 test('sends category_name, the only category field the backend accepts', () => {
