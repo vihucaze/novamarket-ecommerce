@@ -98,7 +98,7 @@ export function getApiErrorMessage(error, fallback = GENERIC_ERROR) {
   }
 
   if (error?.request) {
-    return 'No se pudo conectar con el servidor. Verificá que el backend esté corriendo.';
+    return 'No pudimos conectarnos. Revisá tu conexión a internet e intentá de nuevo.';
   }
 
   return fallback;

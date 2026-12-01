@@ -107,8 +107,11 @@ test('S8 surfaces the 501 { message } verbatim', () => {
 });
 
 // S5: network failure is an error, never a fake session
-test('S5 reports a network failure', () => {
-  assert.match(getApiErrorMessage({ request: {}, code: 'ERR_NETWORK' }, 'x'), /servidor/i);
+test('S5 reports a network failure in user-facing language', () => {
+  const message = getApiErrorMessage({ request: {}, code: 'ERR_NETWORK' }, 'x');
+
+  assert.doesNotMatch(message, /servidor|backend/i);
+  assert.match(message, /conexión|internet/i);
 });
 
 // S7: every password the backend rejects must be rejected client-side

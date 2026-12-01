@@ -87,8 +87,11 @@ test('getApiErrorMessage reads the 501 stub message', () => {
   );
 });
 
-test('getApiErrorMessage reports a network failure instead of a fake session', () => {
-  assert.match(getApiErrorMessage({ request: {}, code: 'ERR_NETWORK' }, 'x'), /servidor/i);
+test('getApiErrorMessage reports a network failure without internal jargon', () => {
+  const message = getApiErrorMessage({ request: {}, code: 'ERR_NETWORK' }, 'x');
+
+  assert.doesNotMatch(message, /servidor|backend/i);
+  assert.match(message, /conexión|internet/i);
   assert.equal(getApiErrorMessage(null, 'fallback'), 'fallback');
 });
 
